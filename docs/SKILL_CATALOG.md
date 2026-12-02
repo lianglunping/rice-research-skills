@@ -23,6 +23,7 @@ This catalog provides bilingual descriptions for the curated skills in this repo
 | `bio-vcf-manipulation` | `skills/bio/bio-variant-calling-vcf-manipulation` | 合并、排序、拼接、交集和子集化 VCF 文件，适合重构或比较变异集合。 | Vcf manipulation: Merge, concatenate, sort, intersect, and subset VCF files using bcftools. |
 | `bio-vcf-statistics` | `skills/bio/bio-variant-calling-vcf-statistics` | 生成 VCF 统计、样本一致性和质量概览，如 bcftools stats、gtcheck 等。 | Vcf statistics: Generate variant statistics, sample concordance, and quality metrics using bcftools stats and gtcheck. |
 | `bioinformatics-context` | `skills/bio/bioinformatics-context` | 提供水稻分子育种、生信分析、变异检测和诱变育种任务的领域背景。 | 水稻分子育种与生物信息学领域背景，用于需要育种目标、材料世代、基因组变异或验证策略判断的任务。 |
+| `pan-gene-family` | `skills/bio/pan-gene-family` | 泛基因家族输入审计、候选映射与物理位点可判频率。 | Plant family input audits, domain-candidate mapping and physical locus occupancy among callable materials. |
 | `snakemake-variant-pipeline` | `skills/bio/snakemake-variant-pipeline` | 搭建模块化 Snakemake 重测序流程，覆盖 FASTQ QC、BAM、GATK SNP/InDel、Manta/Delly SV 和 bcftools 分支。 | Modular Snakemake resequencing workflows for read QC, alignment, GATK SNP/InDel calling and Manta/Delly SV analysis with explicit data and reference contracts. |
 | `variant-primer-design` | `skills/bio/variant-primer-design` | 从 SNP/InDel 表格设计 PCR 验证引物，支持参考序列获取、特异性筛查和失败引物重设计。 | SNP/InDel validation primer design against a specified reference, with variant normalization, flanking sequence checks and BLAST specificity assessment. |
 

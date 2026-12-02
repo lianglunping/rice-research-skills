@@ -2,7 +2,7 @@
 
 ## Included / 本次包含
 
-This collection contains 50 skill directories in its existing categories. The
+This collection contains 51 skill directories in its existing categories. The
 previous snapshot refreshed 48 directories from the selected local Codex skill collection,
 including its nested academic-writing skills, then sanitized for publication.
 `project-audit` was absent from that selected source, so its existing public
@@ -14,7 +14,7 @@ including downstream dynamic-evidence checks. Install that suite separately if
 you need its runtime policy, model-routing helper or three-stage state machine.
 The collection does not activate the three-stage workflow merely by being installed.
 
-现有 50 个技能目录，沿用原有分类。前一版从指定源更新 48 个技能并进行脱敏。
+现有 51 个技能目录，沿用原有分类。前一版从指定源更新 48 个技能并进行脱敏。
 `project-audit` 在指定源中不存在，保留仓库原有公开快照。阶段执行协议复用已发布的
 通用配套修正；需要其运行策略和模型路由时，另行安装上面链接的三阶段套件。
 
@@ -61,6 +61,8 @@ their own licenses. See [upstream resources](../skills/visualization/bio-publica
 R 样式使用 ggplot2；由 grDevices 和 ragg 分别导出 PDF 和 PNG，可用 patchwork 拼图。
 Python 使用 Matplotlib。请在作图环境中准备所需字体与设备，再检查实际成图属性。可选上游
 绘图程序及资产由调用者按需取得，并分别遵守其许可。
+
+The pan-gene-family helpers use the Python standard library. Its analysis backend, study inputs and platform-specific environmental archives are supplied by the caller.
 
 ## Validation environment / 验证环境
 

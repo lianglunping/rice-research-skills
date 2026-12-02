@@ -1,0 +1,7 @@
+material	locus	state
+A	L1	present
+B	L1	absent
+C	L1	unknown
+A	L2	unknown
+B	L2	unknown
+C	L2	unknown

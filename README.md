@@ -6,8 +6,8 @@
 
 `rice-research-skills` 是一个面向水稻分子育种、生物信息学、重离子诱变研究、科研写作和可复现分析流程的 Codex skills 集合。它来自本地长期科研工作流的筛选整理，保留了对实际任务有复用价值的技能，并排除了系统 skill、插件缓存、临时测试目录、运行缓存和机器特异性生成文件。
 
-仓库现含 50 个技能目录，新增[生物学论文绘图总控](skills/visualization/bio-publication-figure-director/SKILL.md)，
-统一科学证据、最终尺寸、排版与图件验收。
+仓库现含 51 个技能目录。[泛基因家族分析](skills/bio/pan-gene-family/SKILL.md)提供输入审计、候选映射及可判材料分母的合成示例。
+[生物学论文绘图总控](skills/visualization/bio-publication-figure-director/SKILL.md)统一科学证据、最终尺寸、排版与图件验收。
 服务器、客户和个人笔记库位置已改为调用者提供的配置；缺失的上游高级学术组件及
 `project-audit` 保留情况见 [依赖与快照范围](docs/DEPENDENCIES.md)。
 
@@ -124,7 +124,7 @@ bash scripts/test_skills.sh
 
 `rice-research-skills` is a curated collection of Codex skills for rice molecular breeding, bioinformatics, heavy-ion mutagenesis research, scientific writing, and reproducible analysis workflows. It is a selected public snapshot of local research workflows, with system skills, plugin caches, temporary test folders, runtime caches, and machine-specific generated files intentionally excluded.
 
-The collection contains 50 skill directories. The
+The collection contains 51 skill directories. [Plant pan-gene-family analysis](skills/bio/pan-gene-family/SKILL.md) includes input audits, candidate mapping and a synthetic callable-occupancy example. The
 [publication figure director](skills/visualization/bio-publication-figure-director/SKILL.md)
 coordinates scientific evidence, final-size plotting and figure checks.
 Host/customer paths and personal vault
