@@ -35,6 +35,10 @@ For each figure supply the exact plotted source table, a script or notebook runn
 
 Prepare Chinese and English Methods and Results using the same versioned table. Methods identify the reference, software, thresholds, decision units and handling of missing evidence. Results give observed counts with denominators, identify which panels support each comparison, and limit inference to the assayed materials. Compare the bilingual text to the unrounded source numbers. If an endpoint has no callable material, report it as unassessed in both languages.
 
+### Reproduce a published whole-figure design
+
+When asked to reproduce a published whole-figure design with new data, identify one source figure and review the original artwork, caption and Methods together. Follow its panel order and record the statistical unit, denominator, method, thresholds and estimability for each panel. Record any disagreement between the artwork, caption and Methods, and explain which definition is used. Label substituted units, methods or panels and any comparison the data cannot support. Review the complete source figure beside the rebuilt figure, including marks, axes, legends and panel order. Cite the publication and exact figure or PDF page, and follow the source license when including original artwork in a deliverable.
+
 ## Accept a cold start
 
 Choose an independent operator or clean host with no checkout, private databases, inherited environment or generated output. Give the operator the distribution, input contract, supported platform and published commands. Identify external inputs by assembly version and checksum and record any that cannot be obtained. Test a small representative analysis and a figure using their normal entry points. Match stable IDs, counts, callable denominators and exclusions to predeclared expectations. For figures, compare the underlying numbers and open the vector and raster at final dimensions to inspect layout and labels. Byte hashes establish transfer integrity. Variable rendering metadata can require content-level comparison.
