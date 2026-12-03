@@ -1,5 +1,6 @@
 """Exercise the portable CLI against a synthetic evidence chain."""
 
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -80,6 +81,72 @@ class DeliveryAuditTest(unittest.TestCase):
         unchecked = self.run_audit()
         self.assertEqual(json.loads(unchecked.stdout)['panels']['A']['rebuild'], 'NOT_RUN')
         self.rejected('Rebuilt output differs: panel.svg', '--rebuild')
+
+    def add_paired_hg_panels(self):
+        membership = (
+            b'unit_id\tgroup_id\tlocus_id\tcoding_state\n'
+            b'synthetic_A\tG1\tgene_1\tdisrupted\n'
+            b'synthetic_A\tG1\tgene_2\tdisrupted\n'
+            b'synthetic_A\tG2\tgene_3\tintact\n'
+        )
+        calls = (
+            b'unit_id\tgroup_id\tendpoint\tstate\n'
+            b'synthetic_A\tG1\tobserved_homology_group\tdetected\n'
+            b'synthetic_A\tG1\tintact_homology_group\tnot_detected\n'
+            b'synthetic_B\tG1\tobserved_homology_group\tnot_detected\n'
+            b'synthetic_B\tG1\tintact_homology_group\tnot_detected\n'
+            b'synthetic_A\tG2\tobserved_homology_group\tdetected\n'
+            b'synthetic_A\tG2\tintact_homology_group\tdetected\n'
+        )
+        self.replace_asset('denominator', calls)
+        self.replace_asset('member', membership)
+        observed = self.manifest['panels'][0]
+        observed.update(group_id='G1', hg_member_asset='member')
+        observed['counts'] = dict(detected=1, callable=2, eligible=2, unknown=0, excluded=0)
+        intact = deepcopy(observed)
+        intact.update(id='A_intact', endpoint='intact_homology_group')
+        intact['counts']['detected'] = 0
+        self.manifest['panels'].append(intact)
+        return calls, membership
+
+    def test_hg_counts_preserve_observed_and_intact_endpoints(self):
+        self.add_paired_hg_panels()
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        panels = json.loads(result.stdout)['panels']
+        self.assertEqual(panels['A']['counts']['detected'], 1)
+        self.assertEqual(panels['A_intact']['counts']['detected'], 0)
+        self.assertEqual(panels['A_intact']['counts']['callable'], 2)
+
+    def test_hg_endpoint_overwrite_fails_even_after_rehash_and_recount(self):
+        calls, _ = self.add_paired_hg_panels()
+        # A join on material and group alone can replace the observed call with the intact call.
+        corrupted = calls.replace(b'G1\tobserved_homology_group\tdetected',
+                                  b'G1\tobserved_homology_group\tnot_detected')
+        self.replace_asset('denominator', corrupted)
+        self.manifest['panels'][0]['counts']['detected'] = 0
+        self.rejected('Observed HG call disagrees with accepted member evidence')
+
+        corrupted = calls.replace(b'synthetic_A\tG1\tintact_homology_group\tnot_detected\n', b'', 1)
+        self.replace_asset('denominator', corrupted)
+        self.rejected('Missing paired observed/intact HG endpoint')
+
+    def test_hg_unknown_is_distinct_from_zero_intact(self):
+        calls, membership = self.add_paired_hg_panels()
+        self.replace_asset('member', membership.replace(b'gene_1\tdisrupted', b'gene_1\tunknown'))
+        self.rejected('Intact HG call requires unknown coding state')
+        calls = calls.replace(b'synthetic_A\tG1\tintact_homology_group\tnot_detected',
+                              b'synthetic_A\tG1\tintact_homology_group\tunknown')
+        self.replace_asset('denominator', calls)
+        self.manifest['panels'][1]['counts'].update(callable=1, unknown=1)
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_duplicate_hg_join_key_fails_closed(self):
+        calls, _ = self.add_paired_hg_panels()
+        duplicate = b'synthetic_A\tG1\tintact_homology_group\tdetected\n'
+        self.replace_asset('denominator', calls + duplicate)
+        self.rejected('Repeated HG material/group/endpoint key')
 
 
 if __name__ == '__main__':

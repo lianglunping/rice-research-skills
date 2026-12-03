@@ -1,7 +1,9 @@
 """Verify a study evidence manifest without modifying the release tree."""
 
 import argparse
+from collections import defaultdict
 import csv
+from functools import lru_cache
 import hashlib
 import json
 from pathlib import Path
@@ -12,8 +14,12 @@ import tempfile
 
 
 STATES = {'detected', 'not_detected', 'unknown', 'excluded'}
+HG_OBSERVED = 'observed_homology_group'
+HG_INTACT = 'intact_homology_group'
+HG_ENDPOINTS = {HG_OBSERVED, HG_INTACT}
 ENDPOINT_UNITS = {
-    'observed_homology_group': 'material',
+    HG_OBSERVED: 'material',
+    HG_INTACT: 'material',
     'observed_tree_clade': 'material',
     'physical_dna': 'material',
     'physical_coding': 'material',
@@ -43,27 +49,77 @@ def locate(root, name):
     return path
 
 
-def read_counts(path):
-    counts = dict.fromkeys(STATES, 0)
-    units = set()
+def read_table(path, fields):
     with path.open(newline='', encoding='utf-8') as handle:
         reader = csv.DictReader(handle, delimiter='\t')
-        require(reader.fieldnames == ['unit_id', 'state'], f'Unexpected table header: {path.name}')
+        require(reader.fieldnames == fields, f'Unexpected table header: {path.name}')
         for row in reader:
-            unit, state = row['unit_id'], row['state']
-            require(unit and unit == unit.strip() and unit not in units and None not in row,
-                    f'Empty, repeated or malformed unit: {unit!r}')
-            require(state in STATES, f'Invalid state for {unit}: {state}')
-            units.add(unit)
-            counts[state] += 1
-    require(units, 'Empty denominator table')
+            require(None not in row and all(value and value == value.strip() for value in row.values()),
+                    f'Empty or malformed row at {path.name}:{reader.line_num}')
+            yield row
+
+
+def summarize(states):
+    counts = dict.fromkeys(STATES, 0)
+    for state in states:
+        counts[state] += 1
+    require(sum(counts.values()), 'Empty denominator table')
     return {
         'detected': counts['detected'],
         'callable': counts['detected'] + counts['not_detected'],
-        'eligible': len(units) - counts['excluded'],
+        'eligible': sum(counts.values()) - counts['excluded'],
         'unknown': counts['unknown'],
         'excluded': counts['excluded'],
     }
+
+
+def read_counts(path):
+    units = {}
+    for row in read_table(path, ['unit_id', 'state']):
+        unit, state = row['unit_id'], row['state']
+        require(unit not in units, f'Empty, repeated or malformed unit: {unit!r}')
+        require(state in STATES, f'Invalid state for {unit}: {state}')
+        units[unit] = state
+    return summarize(units.values())
+
+
+def read_hg_counts(calls_path, membership_path):
+    calls = defaultdict(dict)
+    for row in read_table(calls_path, ['unit_id', 'group_id', 'endpoint', 'state']):
+        pair = (row['unit_id'], row['group_id'])
+        endpoint, state = row['endpoint'], row['state']
+        require(endpoint in HG_ENDPOINTS and state in STATES, f'Invalid HG endpoint or state for {pair}')
+        require(endpoint not in calls[pair], f'Repeated HG material/group/endpoint key: {pair}, {endpoint}')
+        calls[pair][endpoint] = state
+
+    coding_states = defaultdict(set)
+    loci = set()
+    for row in read_table(membership_path, ['unit_id', 'group_id', 'locus_id', 'coding_state']):
+        pair = (row['unit_id'], row['group_id'])
+        locus = (*pair, row['locus_id'])
+        coding = row['coding_state']
+        require(locus not in loci, f'Repeated HG member key: {locus}')
+        require(pair in calls, f'HG member missing material/group calls: {pair}')
+        require(coding in {'intact', 'disrupted', 'unknown'}, f'Invalid HG coding state: {locus}')
+        loci.add(locus)
+        coding_states[pair].add(coding)
+
+    state_sets = defaultdict(list)
+    for pair, endpoints in calls.items():
+        require(set(endpoints) == HG_ENDPOINTS, f'Missing paired observed/intact HG endpoint: {pair}')
+        observed, intact = endpoints[HG_OBSERVED], endpoints[HG_INTACT]
+        member_states = coding_states.get(pair, set())
+        require((observed == 'excluded') == (intact == 'excluded'), f'HG endpoint eligibility differs: {pair}')
+        if observed != 'excluded':
+            require((observed == 'detected') == bool(member_states),
+                    f'Observed HG call disagrees with accepted member evidence: {pair}')
+            require((intact == 'detected') == ('intact' in member_states),
+                    f'Intact HG call disagrees with accepted member evidence: {pair}')
+            if observed == 'unknown' or ('unknown' in member_states and 'intact' not in member_states):
+                require(intact == 'unknown', f'Intact HG call requires unknown coding state: {pair}')
+        for endpoint, state in endpoints.items():
+            state_sets[pair[1], endpoint].append(state)
+    return {key: summarize(values) for key, values in state_sets.items()}
 
 
 def rebuild_panel(root, argv, output_paths):
@@ -94,6 +150,7 @@ def audit(manifest_path, rebuild=False):
         asset_paths[name] = path
 
     results = {}
+    hg_counts = lru_cache(maxsize=None)(read_hg_counts)
     for panel in manifest['panels']:
         ident = panel['id']
         require(isinstance(ident, str) and ident.strip() and ident not in results, 'Invalid or duplicate panel ID')
@@ -110,7 +167,19 @@ def audit(manifest_path, rebuild=False):
         require(isinstance(panel['threshold'], str) and panel['threshold'].strip(), f'Missing threshold: {ident}')
         require(isinstance(panel['qualifier'], str) and panel['qualifier'].strip(), f'Missing qualifier: {ident}')
         require(len(evidence['denominator']) == 1, f'Declare one unit-state table for {ident}')
-        counts = read_counts(asset_paths[evidence['denominator'][0]])
+        denominator = asset_paths[evidence['denominator'][0]]
+        group_id = panel.get('group_id')
+        if group_id is not None:
+            require(isinstance(group_id, str) and group_id.strip() and endpoint in HG_ENDPOINTS,
+                    f'group_id requires an observed or intact HG endpoint: {ident}')
+            membership = panel.get('hg_member_asset')
+            require(membership in evidence['member'], f'Link the HG membership TSV in member evidence: {ident}')
+            grouped_counts = hg_counts(denominator, asset_paths[membership])
+            require((group_id, endpoint) in grouped_counts, f'HG endpoint not found: {group_id}, {endpoint}')
+            counts = grouped_counts[group_id, endpoint]
+        else:
+            require(endpoint != HG_INTACT, f'Intact HG audit requires group_id and paired endpoint keys: {ident}')
+            counts = read_counts(denominator)
         expected = panel['counts']
         require(isinstance(expected, dict) and all(type(count) is int for count in expected.values())
                 and counts == expected, f'Numerator/denominator mismatch for {ident}: {counts}')
@@ -123,6 +192,8 @@ def audit(manifest_path, rebuild=False):
             rebuild_panel(root, argv, rebuild_paths)
         results[ident] = {'endpoint': endpoint, 'unit': unit, 'counts': counts, 'qualifier': panel['qualifier'],
                           'threshold': panel['threshold'], 'rebuild': 'PASS' if rebuild else 'NOT_RUN'}
+        if group_id is not None:
+            results[ident]['group_id'] = group_id
     require(results, 'Declare at least one panel')
     return {'status': 'EVIDENCE_VERIFIED', 'manifest_sha256': digest(manifest_path), 'assets_verified': len(assets),
             'panels': results, 'scientific_review': 'REQUIRED'}
