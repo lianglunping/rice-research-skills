@@ -1,0 +1,26 @@
+# Audit a release from reference to deliverable
+
+Use a versioned manifest beside the release tree. Each panel or separately reported calculation has one ID and an evidence chain linking the pinned reference assembly and annotation, member or orthology evidence, unit decisions, plotted source, script, figures, legend, and writing. `audit-delivery` checks the declared byte hashes and recalculates counts from the unit-state table. The optional trusted rebuild verifies that the declared script regenerates the plotted source and figures in a fresh directory.
+
+```sh
+python3 -I scripts/pan_family.py audit-delivery --manifest examples/delivery/manifest.json --rebuild
+```
+
+The synthetic example includes two member loci in one detected material, one assessed material with no detection, one eligible material of unknown status, and one excluded comparison. The output reports 1/2 assessed, 3 eligible, 1 unknown and 1 excluded. The example is a demonstration of the evidence contract.
+
+## Manifest fields
+
+- `schema_version` is 1. `assets` maps logical names to objects containing a relative `path` and `sha256`. Paths resolve relative to the manifest. List the exact released data, code and writing. Record versioned source accessions and external input hashes in a referenced evidence file if full reference files are distributed separately.
+- `panels` declares a unique `id`, `endpoint`, `unit`, `counts`, `threshold`, `qualifier`, `evidence` and `rebuild_argv`. Endpoint options are `observed_homology_group`, `observed_tree_clade`, `physical_dna`, `physical_coding` and `orthology_controls`. The first four count `material`; orthology checks count `control_case`. Register each separately evaluated group, clade, locus or orthology comparison if a figure contains several.
+- Each unit-state TSV has columns `unit_id` and `state`. The states are `detected`, `not_detected`, `unknown` and `excluded`. Declare `detected`, `callable`, `eligible`, `unknown` and `excluded` counts. Callable includes detected and assessed nondetection. Eligible includes callable and unknown. Orthology controls use detected for a recovered registered outcome and not_detected for an assessed control that failed its expected outcome, with the expected and actual outcome recorded in the member evidence.
+- `evidence` lists asset IDs for each stage, using the keys `reference`, `member`, `denominator`, `source`, `script`, `figure`, `legend` and `deliverable`. Declare one denominator table per panel. Record eligibility, search or locus callability, cutoff values and exact inclusive or exclusive rules, and published rounding in the linked evidence and threshold text.
+- `rebuild_argv` is an argument array. Use `{root}` for the manifest directory, `{out}` for a new scratch directory and `{python}` for the current interpreter. The program must recreate every declared source and figure at its same relative path inside scratch. Use deterministic output settings such as fixed PDF metadata where applicable. Run with `--rebuild` only for a reviewed recipe. The audit does not isolate an untrusted script.
+
+## Scientific checks before acceptance
+
+- Register independent targets first. Alternatives and comparison genomes can test discovery or transferability and stay outside target denominators. Preserve catalogue zero with no separate opportunity mask as observed nondetection under that catalogue's scope. Do not retrospectively convert the zero to a physical loss or callability decision.
+- Interpret a homology group or supported branch alongside branch assignment coverage and the whole family denominator. Distinguish registered groups with zero observed detections, detected groups, unassigned member loci and groups excluded by design. Keep group counts, member-locus counts and the number of distinct materials separate when transferring figure designs.
+- Treat annotated protein recovery, genome-rescued DNA and intact coding occupancy as separate endpoints. Local syntenic anchors, reciprocal genomic evidence and assembly observability determine physical placement. Keep unresolved placement, disrupted coding and unavailable data explicit. Apply the declared frequency boundaries to exact counts or bounds before formatting percentages.
+- Compare orthology methods at the same biological unit. Preserve one-to-many and many-to-many relationships, near ties, no hits and failed comparisons. Reciprocal best hits support candidate relationships; tied or missing hits warrant checking gene trees, collinearity and annotation completeness. The expected control outcome can be unresolved. A control passes by reproducing its registered outcome.
+- Link each result claim to the matching panel, evidence coverage and denominator. Keep observational qualifiers in figure legends and Results. Claims about expression detection require matched material and assay coverage. Function, positive selection and gene loss require their own evidence.
+- The receipt checks the manifest mechanics. Read the source table, open the rendered figures with their legends, verify bilingual statements against the published precision and independently review the scientific evidence and assumptions before acceptance. See [reproducible-delivery.md](reproducible-delivery.md).

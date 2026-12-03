@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="88" viewBox="0 0 400 88">
+<text x="20" y="30" font-size="16">G1 detected in 1 of 2 assessed materials</text>
+<rect x="20" y="47" width="360" height="20" fill="#ddd"/>
+<rect x="20" y="47" width="180" height="20" fill="#276d85"/>
+</svg>

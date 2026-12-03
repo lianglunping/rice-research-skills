@@ -1,0 +1,5 @@
+unit_id	state
+synthetic_A	detected
+synthetic_B	not_detected
+synthetic_C	unknown
+synthetic_D	excluded

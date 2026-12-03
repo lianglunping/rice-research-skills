@@ -291,9 +291,13 @@ def write_table(path, rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=['validate', 'audit', 'map', 'plan', 'run'])
+    if len(sys.argv) > 1 and sys.argv[1] == 'audit-delivery':
+        # The sibling entry also works from an extracted directory with Python -I.
+        audit_script = Path(__file__).resolve().with_name('delivery_audit.py')
+        sys.exit(subprocess.call([sys.executable, '-I', str(audit_script), *sys.argv[2:]]))
+    parser.add_argument('command', choices=['validate', 'audit', 'map', 'plan', 'run', 'audit-delivery'])
     parser.add_argument('--config', required=True)
-    parser.add_argument('--out', help='New output directory; existing directories are rejected')
+    parser.add_argument('--out', help='New output directory for audit, map or run')
     args = parser.parse_args()
     config = load(args.config)
     targets = [m['id'] for m in config['materials'] if m['role'] == 'target']

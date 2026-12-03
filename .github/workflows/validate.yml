@@ -24,3 +24,11 @@ jobs:
       - run: bash scripts/validate_skills.sh
       - run: python -m pip install -r requirements-test.txt
       - run: bash scripts/test_skills.sh
+      - name: Rebuild a figure from the extracted pan-gene-family skill
+        run: |
+          scratch=$(mktemp -d)
+          git archive -o "$scratch/pan-gene-family.zip" HEAD skills/bio/pan-gene-family
+          unzip -q "$scratch/pan-gene-family.zip" -d "$scratch"
+          cd "$scratch/skills/bio/pan-gene-family"
+          python -I tests/test_delivery_audit.py
+          python -I scripts/pan_family.py audit-delivery --manifest examples/delivery/manifest.json --rebuild

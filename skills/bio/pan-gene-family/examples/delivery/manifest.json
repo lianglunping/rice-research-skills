@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "assets": {
+    "reference": {
+      "path": "reference.fa",
+      "sha256": "b9c70815267f101332050bb1db62e091a838e26e15b755bb8318528d8b7986b8"
+    },
+    "member": {
+      "path": "members.tsv",
+      "sha256": "697b7d5aa7af564f0b324f4925e8bd6b8f6fa974075abb0b1e229c090f8369b9"
+    },
+    "denominator": {
+      "path": "states.tsv",
+      "sha256": "27e49a9ada21c3cde31df1a6a7aa7eadc3b2f1e7ad6457aab46d9e8cfd53135c"
+    },
+    "source": {
+      "path": "plot_source.tsv",
+      "sha256": "9f4c91e2ad22a6ba63c9eec20f65f5d64e1136bc0fb22f7a065b40adeb0d2147"
+    },
+    "script": {
+      "path": "rebuild.py",
+      "sha256": "51929abc4b18c3a5444c2228c305b8b85c5759cd0177a16c29c7be85b289d07c"
+    },
+    "figure": {
+      "path": "panel.svg",
+      "sha256": "2e710ab1b7cbd0345ec14529c9f9e386eb5a8ef0faafe982e0b22392479c2981"
+    },
+    "legend": {
+      "path": "legend.md",
+      "sha256": "87010e1c8d34924b951971efe779f7705d2401d73903da641d57a9a220547526"
+    },
+    "deliverable": {
+      "path": "results.md",
+      "sha256": "edfc8417db4e0749eebf6607173e3dc44b4ade884a34969ecdb6853e07c2bb5f"
+    }
+  },
+  "panels": [
+    {
+      "id": "A",
+      "endpoint": "observed_homology_group",
+      "unit": "material",
+      "threshold": "Any accepted member of G1 detected. No frequency binning.",
+      "qualifier": "Observed among assessed independent materials. Comparison excluded. Physical occupancy unassessed.",
+      "counts": {
+        "detected": 1,
+        "callable": 2,
+        "eligible": 3,
+        "unknown": 1,
+        "excluded": 1
+      },
+      "evidence": {
+        "reference": [
+          "reference"
+        ],
+        "member": [
+          "member"
+        ],
+        "denominator": [
+          "denominator"
+        ],
+        "source": [
+          "source"
+        ],
+        "script": [
+          "script"
+        ],
+        "figure": [
+          "figure"
+        ],
+        "legend": [
+          "legend"
+        ],
+        "deliverable": [
+          "deliverable"
+        ]
+      },
+      "rebuild_argv": [
+        "{python}",
+        "-I",
+        "{root}/rebuild.py",
+        "{root}",
+        "{out}"
+      ]
+    }
+  ]
+}

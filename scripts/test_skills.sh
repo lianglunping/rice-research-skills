@@ -12,3 +12,4 @@ python3 -B -m pytest -p no:cacheprovider skills/bio/variant-primer-design/tests 
   skills/visualization/bio-publication-figure-director/tests
 python3 -I skills/bio/pan-gene-family/tests/test_behavior.py
 python3 -I skills/bio/pan-gene-family/tests/test_occupancy.py
+python3 -I skills/bio/pan-gene-family/tests/test_delivery_audit.py
