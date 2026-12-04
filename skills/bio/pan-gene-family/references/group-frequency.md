@@ -1,6 +1,6 @@
 # Frequency and plot contracts
 
-Use the analysis unit and the detection rule described by the scientific question or source figure. A published subfamily name, sequence-homology group, supported tree branch, and syntenic DNA position have different IDs. Register each grouping method, evidence version and resolution criterion even where assignments overlap.
+Use the analysis unit and the detection rule described by the scientific question or source figure. A published subfamily, sequence-homology group (HG), orthologous gene group (OGG), supported tree branch, and syntenic DNA position have different IDs. Register each method, evidence version and assignment criterion even where assignments overlap. For OGGs, record the orthology method, reference species or ancestry context and unresolved relationships. Preserve source OGG IDs and group membership before counting. Sequence clustering, branching support, physical placement and orthology each answer a different question.
 
 ## Observed detection of HGs and supported branches
 
@@ -9,7 +9,7 @@ Use the analysis unit and the detection rule described by the scientific questio
 - **One detection per material and group.** Collapse accepted member loci to a single detection for each `family × unit × group_id × independent_material_id` with at least one qualifying member. Keep member-locus counts in a separate copy table, retaining supported tandem copies. If a group has 20 assigned loci across 12 of 40 materials, its observed detection is 12/40 = 30%.
 - **Evidence coverage.** Show eligible, detected, checked without detection, unresolved assignment, and no detection opportunity. Keep a no-opportunity cell explicit when annotation, sequencing, or a supported branch assignment was unavailable. An implicit zero in a frozen count matrix records zero observed assignments. Retain a linked coverage or status table and use `unknown` when the reason for a zero cannot be recovered. Whole-panel P/N describes observed catalog detection. An opportunity-adjusted rate P/C requires an independently defined opportunity mask with all positives included, and is reported separately if C > 0. Show registered groups with zero assignments in the registry and specify whether zero-detection groups were excluded from figure class denominators.
 
-## Observed and intact homology-group detection
+## Observed and intact HG and OGG detection
 
 Build both states from the accepted member table before summarizing. Observed detection asks whether any accepted member is assigned to the homology group. Intact detection asks whether any assigned member is an intact coding model. A disrupted model can yield observed detection with zero intact detections. Retain unknown coding status when an assigned member cannot be assessed and no other assigned member is known intact.
 

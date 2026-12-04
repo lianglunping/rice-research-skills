@@ -36,6 +36,10 @@ class DeliveryAuditTest(unittest.TestCase):
         (self.root / asset['path']).write_bytes(contents)
         asset['sha256'] = hashlib.sha256(contents).hexdigest()
 
+    def add_asset(self, name, contents):
+        self.manifest['assets'][name] = {'path': f'{name}.tsv'}
+        self.replace_asset(name, contents)
+
     def rejected(self, needle, *args):
         process = self.run_audit(*args)
         self.assertEqual(process.returncode, 2, process.stderr)
@@ -147,6 +151,61 @@ class DeliveryAuditTest(unittest.TestCase):
         duplicate = b'synthetic_A\tG1\tintact_homology_group\tdetected\n'
         self.replace_asset('denominator', calls + duplicate)
         self.rejected('Repeated HG material/group/endpoint key')
+
+    def test_ogg_group_counts_and_unit_stay_separate_from_hg(self):
+        calls, _ = self.add_paired_hg_panels()
+        self.replace_asset('denominator', calls.replace(b'homology_group', b'orthologous_gene_group'))
+        for panel in self.manifest['panels']:
+            panel['endpoint'] = panel['endpoint'].replace('homology_group', 'orthologous_gene_group')
+            panel['group_member_asset'] = panel.pop('hg_member_asset')
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        receipt = json.loads(result.stdout)
+        self.assertEqual(receipt['panels']['A']['counts']['detected'], 1)
+        self.assertEqual(receipt['panels']['A_intact']['counts']['detected'], 0)
+        self.manifest['panels'][0]['unit'] = 'orthologous_gene_group'
+        self.rejected('Endpoint/unit mismatch')
+
+    def test_assessed_disruption_cannot_be_relabelled_unknown(self):
+        calls, _ = self.add_paired_hg_panels()
+        corrupted = calls.replace(b'G1\tintact_homology_group\tnot_detected',
+                                  b'G1\tintact_homology_group\tunknown', 1)
+        self.replace_asset('denominator', corrupted)
+        self.manifest['panels'][1]['counts'].update(callable=1, unknown=1)
+        self.rejected('Assessed disrupted members require zero intact detection')
+
+    def test_roster_prevents_duplicate_material_and_outgroup_leakage(self):
+        roster = (b'unit_id\tindependent_id\trole\n'
+                  b'synthetic_A\tstock_1\ttarget\n'
+                  b'synthetic_B\tstock_2\ttarget\n'
+                  b'synthetic_C\tstock_3\ttarget\n'
+                  b'synthetic_D\tstock_1\talternative\n'
+                  b'synthetic_E\tstock_4\toutgroup\n')
+        self.add_asset('roster', roster)
+        panel = self.manifest['panels'][0]
+        panel['material_roster_asset'] = 'roster'
+        states = (self.root / 'states.tsv').read_bytes() + b'synthetic_E\texcluded\n'
+        self.replace_asset('denominator', states)
+        panel['counts']['excluded'] = 2
+        self.assertEqual(self.run_audit().returncode, 0)
+        self.replace_asset('denominator', states.replace(b'synthetic_E\texcluded', b'synthetic_E\tnot_detected'))
+        panel['counts'].update(eligible=4, callable=3, excluded=1)
+        self.rejected('Target denominator disagrees with material role for synthetic_E: outgroup')
+        self.replace_asset('denominator', states)
+        self.replace_asset('roster', roster.replace(b'stock_1\talternative', b'stock_1\ttarget'))
+        self.rejected('Repeated independent target: stock_1')
+
+    def test_source_task_crosswalk_binds_panel_and_asset_fingerprints(self):
+        header = b'source_task_id\tsource_locator\tpanel_id\tsource_asset\n'
+        self.add_asset('source_tasks', header + b'T01\tSynthetic Figure 1A\tA\tsource\n')
+        self.manifest['source_task_asset'] = 'source_tasks'
+        result = self.run_audit()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        receipt = json.loads(result.stdout)
+        self.assertEqual(receipt['source_tasks']['T01'], [['Synthetic Figure 1A', 'A', 'source']])
+        self.assertEqual(receipt['asset_sha256']['source_tasks'], self.manifest['assets']['source_tasks']['sha256'])
+        self.replace_asset('source_tasks', header + b'T01\tSynthetic Figure 1A\tA\tmember\n')
+        self.rejected('unknown panel or unlinked source asset')
 
 
 if __name__ == '__main__':
